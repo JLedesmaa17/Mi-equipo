@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crear Jugador - Mi Equipazo</title>
+    <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+    <header>
+        <h1>⚽ Mi Equipazo</h1>
+        <nav>
+            <a href="index.html" class="btn-back">← Volver al Inicio</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="form-container">
+            <div class="soccer-ball">⚽</div>
+            <h2 id="form-title">Crear Nuevo Jugador</h2>
+            <p id="team-info"></p>
+            
+            <form id="crear-jugador-form" class="player-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="nombre">Nombre *</label>
+                        <input type="text" id="nombre" name="nombre" required placeholder="Ej: Cristiano">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="apellido">Apellido *</label>
+                        <input type="text" id="apellido" name="apellido" required placeholder="Ej: Ronaldo">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="apodo">Apodo (Opcional)</label>
+                    <input type="text" id="apodo" name="apodo" placeholder="Ej: CR7">
+                    <small>Si añades un apodo, aparecerá al final como "Cristiano Ronaldo (CR7)"</small>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="posicion">Posición *</label>
+                        <select id="posicion" name="posicion" required>
+                            <option value="">Selecciona una posición</option>
+                            <option value="Arquero">🥅 Arquero</option>
+                            <option value="Defensor">🛡️ Defensor</option>
+                            <option value="Mediocampista">⚽ Mediocampista</option>
+                            <option value="Delantero">🎯 Delantero</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="numero">Número de Camiseta *</label>
+                        <input type="number" id="numero" name="numero" min="1" max="99" required placeholder="10">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="foto">Foto del Jugador (Opcional)</label>
+                    <input type="file" id="foto" name="foto" accept="image/*">
+                    <div id="foto-preview" class="foto-preview" style="display: none;"></div>
+                    <small>La foto aparecerá en un círculo en la carta del jugador</small>
+                </div>
+
+                <div class="player-preview" id="player-preview" style="display: none;">
+                    <h4>Vista previa:</h4>
+                    <div class="player-card-preview">
+                        <div class="player-photo-preview" id="photo-preview">
+                            👤
+                        </div>
+                        <div class="player-info-preview">
+                            <h5 id="name-preview">Nombre del Jugador</h5>
+                            <p id="position-preview">Posición</p>
+                            <span class="jersey-number" id="number-preview">#00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" onclick="history.back()" class="btn-secondary">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn-success">
+                        👤 Crear Jugador
+                    </button>
+                </div>
+            </form>
+
+            <div id="team-players" class="players-section" style="display: none;">
+                <h3>Jugadores del Equipo</h3>
+                <div id="players-list" class="players-grid"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Sistema de almacenamiento mejorado
+        class DataManager {
+            static getEquipos() {
+                try {
+                    return JSON.parse(sessionStorage.getItem('equipos') || '[]');
+                } catch (e) {
+                    return window.equiposData || [];
+                }
+            }
+
+            static getJugadores() {
+                try {
+                    return JSON.parse(sessionStorage.getItem('jugadores') || '[]');
+                } catch (e) {
+                    return window.jugadoresData || [];
+                }
+            }
+
+            static saveEquipos(equipos) {
+                try {
+                    sessionStorage.setItem('equipos', JSON.stringify(equipos));
+                    window.equiposData = equipos;
+                } catch (e) {
+                    window.equiposData = equipos;
+                }
+            }
+
+            static saveJugadores(jugadores) {
+                try {
+                    sessionStorage.setItem('jugadores', JSON.stringify(jugadores));
+                    window.jugadoresData = jugadores;
+                } catch (e) {
+                    window.jugadoresData = jugadores;
+                }
+            }
+        }
+
+        let equipoActual = null;
+        let equipos = [];
+        let jugadores = [];
+
+        // Obtener el ID del equipo de la URL
+        function getEquipoId() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('equipoId');
+        }
+
+        // Cargar datos
+        function cargarDatos() {
+            equipos = DataManager.getEquipos();
+            jugadores = DataManager.getJugadores();
+            
+            const equipoId = getEquipoId();
+            console.log('Buscando equipo con ID:', equipoId);
+            console.log('Equipos disponibles:', equipos);
+            
+            if (equipoId) {
+                equipoActual = equipos.find(e => e.id === equipoId);
+                if (equipoActual) {
+                    console.log('Equipo encontrado:', equipoActual);
+                    document.getElementById('team-info').innerHTML = `
+                        <strong>Equipo:</strong> ${equipoActual.nombre}
+                        ${equipoActual.apodo ? ` "${equipoActual.apodo}"` : ''}
+                    `;
+                    mostrarJugadoresEquipo();
+                } else {
+                    console.log('No se encontró el equipo');
+                    alert('No se encontró el equipo seleccionado');
+                    location.href = 'index.html';
+                }
+            }
+        }
+
+        // Mostrar jugadores del equipo actual
+        function mostrarJugadoresEquipo() {
+            const jugadoresEquipo = jugadores.filter(j => j.equipoId === equipoActual.id);
+            const playersSection = document.getElementById('team-players');
+            const playersList = document.getElementById('players-list');
+
+            if (jugadoresEquipo.length > 0) {
+                playersSection.style.display = 'block';
+                playersList.innerHTML = jugadoresEquipo.map(jugador => `
+                    <div class="player-card-mini">
+                        <div class="player-photo-mini">
+                            ${jugador.foto ? `<img src="${jugador.foto}" alt="${jugador.nombre}">` : '👤'}
+                        </div>
+                        <div class="player-info-mini">
+                            <h6>${jugador.nombre} ${jugador.apellido}${jugador.apodo ? ` (${jugador.apodo})` : ''}</h6>
+                            <p>${jugador.posicion} - #${jugador.numero}</p>
+                        </div>
+                        <button onclick="eliminarJugador('${jugador.id}')" class="btn-danger-mini">🗑️</button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Eliminar jugador
+        function eliminarJugador(jugadorId) {
+            if (confirm('¿Estás seguro de que quieres eliminar este jugador?')) {
+                jugadores = jugadores.filter(j => j.id !== jugadorId);
+                DataManager.saveJugadores(jugadores);
+                mostrarJugadoresEquipo();
+            }
+        }
+
+        // Preview de foto
+        document.getElementById('foto').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const preview = document.getElementById('foto-preview');
+            const photoPreview = document.getElementById('photo-preview');
+            
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const imgSrc = e.target.result;
+                    preview.innerHTML = `<img src="${imgSrc}" alt="Preview" class="foto-preview-img">`;
+                    preview.style.display = 'block';
+                    photoPreview.innerHTML = `<img src="${imgSrc}" alt="Preview">`;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                preview.style.display = 'none';
+                photoPreview.innerHTML = '👤';
+            }
+        });
+
+        // Actualizar preview en tiempo real
+        function updatePreview() {
+            const nombre = document.getElementById('nombre').value;
+            const apellido = document.getElementById('apellido').value;
+            const apodo = document.getElementById('apodo').value;
+            const posicion = document.getElementById('posicion').value;
+            const numero = document.getElementById('numero').value;
+
+            if (nombre || apellido || posicion || numero) {
+                document.getElementById('player-preview').style.display = 'block';
+                
+                let nombreCompleto = '';
+                if (nombre && apellido) {
+                    nombreCompleto = `${nombre} ${apellido}`;
+                    if (apodo) nombreCompleto += ` (${apodo})`;
+                } else if (nombre || apellido) {
+                    nombreCompleto = nombre || apellido;
+                }
+                
+                document.getElementById('name-preview').textContent = nombreCompleto || 'Nombre del Jugador';
+                document.getElementById('position-preview').textContent = posicion || 'Posición';
+                document.getElementById('number-preview').textContent = `#${numero || '00'}`;
+            } else {
+                document.getElementById('player-preview').style.display = 'none';
+            }
+        }
+
+        // Event listeners para preview
+        ['nombre', 'apellido', 'apodo', 'posicion', 'numero'].forEach(id => {
+            document.getElementById(id).addEventListener('input', updatePreview);
+        });
+
+        // Validar número de camiseta único
+        document.getElementById('numero').addEventListener('input', function() {
+            const numero = this.value;
+            if (numero && equipoActual) {
+                const jugadoresEquipo = jugadores.filter(j => j.equipoId === equipoActual.id);
+                const numeroExiste = jugadoresEquipo.some(j => j.numero === parseInt(numero));
+                
+                if (numeroExiste) {
+                    this.setCustomValidity('Este número ya está en uso por otro jugador del equipo');
+                } else {
+                    this.setCustomValidity('');
+                }
+            }
+        });
+
+        // Enviar formulario
+        document.getElementById('crear-jugador-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!equipoActual) {
+                alert('Error: No se pudo identificar el equipo');
+                return;
+            }
+
+            const formData = new FormData(e.target);
+            const fotoFile = document.getElementById('foto').files[0];
+            
+            const jugador = {
+                id: Date.now().toString(),
+                equipoId: equipoActual.id,
+                nombre: formData.get('nombre'),
+                apellido: formData.get('apellido'),
+                apodo: formData.get('apodo'),
+                posicion: formData.get('posicion'),
+                numero: parseInt(formData.get('numero')),
+                foto: null,
+                fechaCreacion: new Date().toISOString(),
+                // Estadísticas iniciales
+                partidos: 0,
+                goles: 0,
+                asistencias: 0,
+                tarjetasAmarillas: 0,
+                tarjetasRojas: 0
+            };
+
+            if (fotoFile) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    jugador.foto = e.target.result;
+                    guardarJugador(jugador);
+                };
+                reader.readAsDataURL(fotoFile);
+            } else {
+                guardarJugador(jugador);
+            }
+        });
+
+        function guardarJugador(jugador) {
+            jugadores.push(jugador);
+            DataManager.saveJugadores(jugadores);
+            
+            console.log('Jugador guardado:', jugador);
+            console.log('Total jugadores:', jugadores.length);
+            
+            alert('¡Jugador creado exitosamente!');
+            
+            // Limpiar formulario
+            document.getElementById('crear-jugador-form').reset();
+            document.getElementById('foto-preview').style.display = 'none';
+            document.getElementById('player-preview').style.display = 'none';
+            document.getElementById('photo-preview').innerHTML = '👤';
+            
+            mostrarJugadoresEquipo();
+        }
+
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function() {
+            cargarDatos();
+        });
+
+        // Exponer DataManager globalmente
+        window.DataManager = DataManager;
+    </script>
+</body>
+</html>

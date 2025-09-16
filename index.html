@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Equipazo</title>
+    <link rel="stylesheet" href="estilos.css">
+    <style>
+        /* Estilos específicos para jugadores sin fotos */
+        .players-mini-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .player-mini-card {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+        
+        .player-mini-card:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        .player-position-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            margin-right: 12px;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .player-info-simple {
+            flex: 1;
+        }
+        
+        .player-name-simple {
+            font-weight: bold;
+            color: #333;
+            font-size: 14px;
+            display: block;
+            margin-bottom: 2px;
+        }
+        
+        .player-details-simple {
+            font-size: 12px;
+            color: #666;
+            display: block;
+        }
+        
+        .more-players {
+            background: #007bff;
+            color: white;
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .no-players-text {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>⚽ Mi Equipazo</h1>
+        <p>Gestiona tus equipos de fútbol favoritos</p>
+    </header>
+
+    <main>
+        <div id="no-teams" class="welcome-section">
+            <div class="soccer-ball">⚽</div>
+            <h2>¡Bienvenido a Mi Equipazo!</h2>
+            <p>No tienes equipos creados aún. ¡Crea tu primer equipo para comenzar!</p>
+            <button onclick="location.href='Crear_Equipo.html'" class="btn-primary">
+                ➕ Crear Mi Primer Equipo
+            </button>
+        </div>
+
+        <div id="teams-section" class="teams-container" style="display: none;">
+            <div class="section-header">
+                <h2>Mis Equipos</h2>
+                <button onclick="location.href='Crear_Equipo.html'" class="btn-primary">
+                    ➕ Nuevo Equipo
+                </button>
+            </div>
+            <div id="teams-list" class="teams-grid"></div>
+        </div>
+    </main>
+
+    <script>
+        // Sistema de almacenamiento mejorado
+        class DataManager {
+            static getEquipos() {
+                try {
+                    const sessionData = JSON.parse(sessionStorage.getItem('equipos') || '[]');
+                    const windowData = window.equiposData || [];
+                    // Usar el que tenga más datos
+                    return sessionData.length > 0 ? sessionData : windowData;
+                } catch (e) {
+                    return window.equiposData || [];
+                }
+            }
+
+            static getJugadores() {
+                try {
+                    const sessionData = JSON.parse(sessionStorage.getItem('jugadores') || '[]');
+                    const windowData = window.jugadoresData || [];
+                    // Usar el que tenga más datos
+                    return sessionData.length > 0 ? sessionData : windowData;
+                } catch (e) {
+                    return window.jugadoresData || [];
+                }
+            }
+
+            static saveEquipos(equipos) {
+                try {
+                    sessionStorage.setItem('equipos', JSON.stringify(equipos));
+                } catch (e) {
+                    console.warn('No se pudo guardar en sessionStorage');
+                }
+                window.equiposData = equipos;
+            }
+
+            static saveJugadores(jugadores) {
+                try {
+                    sessionStorage.setItem('jugadores', JSON.stringify(jugadores));
+                } catch (e) {
+                    console.warn('No se pudo guardar en sessionStorage');
+                }
+                window.jugadoresData = jugadores;
+            }
+        }
+
+        let equipos = [];
+        let jugadores = [];
+
+        // Cargar datos guardados
+        function cargarDatos() {
+            equipos = DataManager.getEquipos();
+            jugadores = DataManager.getJugadores();
+            
+            console.log('Datos cargados:', { equipos: equipos.length, jugadores: jugadores.length });
+        }
+
+        // Obtener emoji de posición
+        function getPositionEmoji(posicion) {
+            const emojis = {
+                'Arquero': '🥅',
+                'Defensor': '🛡️',
+                'Mediocampista': '⚽',
+                'Delantero': '🎯'
+            };
+            return emojis[posicion] || '⚽';
+        }
+
+        // Obtener número de la posición para mostrar en el círculo
+        function getPositionNumber(posicion) {
+            const numeros = {
+                'Arquero': '#',
+                'Defensor': 'D',
+                'Mediocampista': 'M',
+                'Delantero': 'A'
+            };
+            return numeros[posicion] || 'J';
+        }
+
+        // Mostrar equipos
+        function mostrarEquipos() {
+            cargarDatos();
+            
+            const noTeamsSection = document.getElementById('no-teams');
+            const teamsSection = document.getElementById('teams-section');
+            const teamsList = document.getElementById('teams-list');
+
+            if (equipos.length === 0) {
+                noTeamsSection.style.display = 'block';
+                teamsSection.style.display = 'none';
+            } else {
+                noTeamsSection.style.display = 'none';
+                teamsSection.style.display = 'block';
+                
+                teamsList.innerHTML = equipos.map(equipo => {
+                    const jugadoresEquipo = jugadores.filter(j => j.equipoId === equipo.id);
+                    
+                    // Crear HTML para los jugadores del equipo (sin fotos)
+                    const jugadoresHTML = jugadoresEquipo.length > 0 ? `
+                        <div class="team-players-preview">
+                            <h4>Jugadores (${jugadoresEquipo.length}):</h4>
+                            <div class="players-mini-grid">
+                                ${jugadoresEquipo.slice(0, 6).map(jugador => `
+                                    <div class="player-mini-card" title="${jugador.nombre} ${jugador.apellido}${jugador.apodo ? ` (${jugador.apodo})` : ''} - ${jugador.posicion} #${jugador.numero}">
+                                        <div class="player-position-icon">
+                                            ${jugador.numero}
+                                        </div>
+                                        <div class="player-info-simple">
+                                            <span class="player-name-simple">${jugador.nombre} ${jugador.apellido}</span>
+                                            <span class="player-details-simple">${getPositionEmoji(jugador.posicion)} ${jugador.posicion}</span>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                                ${jugadoresEquipo.length > 6 ? `
+                                    <div class="more-players">
+                                        +${jugadoresEquipo.length - 6} jugadores más
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    ` : '<p class="no-players-text">No hay jugadores en este equipo</p>';
+
+                    return `
+                        <div class="team-card">
+                            <div class="team-header">
+                                ${equipo.logo ? `<img src="${equipo.logo}" alt="Logo ${equipo.nombre}" class="team-logo">` : '<div class="team-logo-placeholder">⚽</div>'}
+                                <div class="team-info">
+                                    <h3>${equipo.nombre}</h3>
+                                    ${equipo.apodo ? `<p class="team-nickname">"${equipo.apodo}"</p>` : ''}
+                                    <div class="team-colors">
+                                        <div class="color-circle" style="background-color: ${equipo.colorPrincipal}"></div>
+                                        <div class="color-circle" style="background-color: ${equipo.colorSecundario}"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            ${jugadoresHTML}
+                            
+                            <div class="team-actions">
+                                <button onclick="location.href='Crear_Jugador.html?equipoId=${equipo.id}'" class="btn-secondary">
+                                    👤 Agregar Jugador
+                                </button>
+                                <button onclick="location.href='Estadisticas.html?equipoId=${equipo.id}'" class="btn-success">
+                                    📊 Estadísticas
+                                </button>
+                                <button onclick="eliminarEquipo('${equipo.id}')" class="btn-danger">
+                                    🗑️ Eliminar
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // Eliminar equipo
+        function eliminarEquipo(equipoId) {
+            if (confirm('¿Estás seguro de que quieres eliminar este equipo? También se eliminarán todos sus jugadores.')) {
+                equipos = equipos.filter(e => e.id !== equipoId);
+                jugadores = jugadores.filter(j => j.equipoId !== equipoId);
+                
+                // Guardar cambios
+                DataManager.saveEquipos(equipos);
+                DataManager.saveJugadores(jugadores);
+                
+                mostrarEquipos();
+            }
+        }
+
+        // Inicializar página
+        document.addEventListener('DOMContentLoaded', function() {
+            cargarDatos();
+            mostrarEquipos();
+            
+            // Actualizar cuando la página recibe foco
+            window.addEventListener('focus', function() {
+                mostrarEquipos();
+            });
+
+            // Actualizar periódicamente para capturar cambios
+            setInterval(() => {
+                const equiposActuales = DataManager.getEquipos();
+                const jugadoresActuales = DataManager.getJugadores();
+                
+                if (equiposActuales.length !== equipos.length || jugadoresActuales.length !== jugadores.length) {
+                    mostrarEquipos();
+                }
+            }, 1000);
+        });
+
+        // Exponer el DataManager globalmente
+        window.DataManager = DataManager;
+    </script>
+</body>
+</html>

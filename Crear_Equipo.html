@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crear Equipo - Mi Equipazo</title>
+    <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+    <header>
+        <h1>⚽ Mi Equipazo</h1>
+        <nav>
+            <a href="index.html" class="btn-back">← Volver al Inicio</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="form-container">
+            <div class="soccer-ball">⚽</div>
+            <h2>Crear Nuevo Equipo</h2>
+            
+            <form id="crear-equipo-form" class="team-form">
+                <div class="form-group">
+                    <label for="nombre">Nombre del Equipo *</label>
+                    <input type="text" id="nombre" name="nombre" required placeholder="Ej: Real Madrid">
+                </div>
+
+                <div class="form-group">
+                    <label for="apodo">Apodo (Opcional)</label>
+                    <input type="text" id="apodo" name="apodo" placeholder="Ej: Los Merengues">
+                </div>
+
+                <div class="form-group">
+                    <label for="logo">Logo del Equipo (Opcional)</label>
+                    <input type="file" id="logo" name="logo" accept="image/*">
+                    <div id="logo-preview" class="logo-preview" style="display: none;"></div>
+                </div>
+
+                <div class="colors-section">
+                    <h3>Colores del Equipo</h3>
+                    <div class="colors-container">
+                        <div class="form-group">
+                            <label for="color-principal">Color Principal *</label>
+                            <div class="color-input-group">
+                                <input type="color" id="color-principal" name="color-principal" value="#ffffff" required>
+                                <span class="color-name">Blanco</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="color-secundario">Color Secundario *</label>
+                            <div class="color-input-group">
+                                <input type="color" id="color-secundario" name="color-secundario" value="#000000" required>
+                                <span class="color-name">Negro</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="color-preview">
+                        <h4>Vista previa de colores:</h4>
+                        <div class="team-colors-preview">
+                            <div class="color-circle" id="preview-principal" style="background-color: #ffffff;"></div>
+                            <div class="color-circle" id="preview-secundario" style="background-color: #000000;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" onclick="location.href='index.html'" class="btn-secondary">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn-success">
+                        ⚽ Crear Equipo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        // Sistema de almacenamiento mejorado
+        class DataManager {
+            static getEquipos() {
+                try {
+                    return JSON.parse(sessionStorage.getItem('equipos') || '[]');
+                } catch (e) {
+                    return window.equiposData || [];
+                }
+            }
+
+            static getJugadores() {
+                try {
+                    return JSON.parse(sessionStorage.getItem('jugadores') || '[]');
+                } catch (e) {
+                    return window.jugadoresData || [];
+                }
+            }
+
+            static saveEquipos(equipos) {
+                try {
+                    sessionStorage.setItem('equipos', JSON.stringify(equipos));
+                    window.equiposData = equipos;
+                } catch (e) {
+                    window.equiposData = equipos;
+                }
+            }
+
+            static saveJugadores(jugadores) {
+                try {
+                    sessionStorage.setItem('jugadores', JSON.stringify(jugadores));
+                    window.jugadoresData = jugadores;
+                } catch (e) {
+                    window.jugadoresData = jugadores;
+                }
+            }
+        }
+
+        // Preview del logo
+        document.getElementById('logo').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const preview = document.getElementById('logo-preview');
+            
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.innerHTML = `<img src="${e.target.result}" alt="Preview" class="logo-preview-img">`;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            } else {
+                preview.style.display = 'none';
+            }
+        });
+
+        // Preview de colores
+        function updateColorPreview() {
+            const colorPrincipal = document.getElementById('color-principal').value;
+            const colorSecundario = document.getElementById('color-secundario').value;
+            
+            document.getElementById('preview-principal').style.backgroundColor = colorPrincipal;
+            document.getElementById('preview-secundario').style.backgroundColor = colorSecundario;
+            
+            // Actualizar nombres de colores
+            document.querySelector('#color-principal + .color-name').textContent = getColorName(colorPrincipal);
+            document.querySelector('#color-secundario + .color-name').textContent = getColorName(colorSecundario);
+        }
+
+        function getColorName(hex) {
+            const colors = {
+                '#ffffff': 'Blanco', '#000000': 'Negro', '#ff0000': 'Rojo', '#00ff00': 'Verde',
+                '#0000ff': 'Azul', '#ffff00': 'Amarillo', '#ff00ff': 'Magenta', '#00ffff': 'Cian',
+                '#ffa500': 'Naranja', '#800080': 'Púrpura', '#ffc0cb': 'Rosa', '#a52a2a': 'Marrón'
+            };
+            return colors[hex] || hex.toUpperCase();
+        }
+
+        document.getElementById('color-principal').addEventListener('change', updateColorPreview);
+        document.getElementById('color-secundario').addEventListener('change', updateColorPreview);
+
+        // Enviar formulario
+        document.getElementById('crear-equipo-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const logoFile = document.getElementById('logo').files[0];
+            
+            const equipo = {
+                id: Date.now().toString(),
+                nombre: formData.get('nombre'),
+                apodo: formData.get('apodo'),
+                colorPrincipal: formData.get('color-principal'),
+                colorSecundario: formData.get('color-secundario'),
+                logo: null,
+                fechaCreacion: new Date().toISOString()
+            };
+
+            if (logoFile) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    equipo.logo = e.target.result;
+                    guardarEquipo(equipo);
+                };
+                reader.readAsDataURL(logoFile);
+            } else {
+                guardarEquipo(equipo);
+            }
+        });
+
+        function guardarEquipo(equipo) {
+            // Obtener equipos existentes usando el DataManager
+            let equipos = DataManager.getEquipos();
+            equipos.push(equipo);
+            
+            // Guardar usando el DataManager
+            DataManager.saveEquipos(equipos);
+            
+            console.log('Equipo guardado:', equipo);
+            console.log('Total equipos:', equipos.length);
+            
+            alert('¡Equipo creado exitosamente!');
+            location.href = 'index.html';
+        }
+
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function() {
+            updateColorPreview();
+            
+            // Cargar datos existentes para debugging
+            const equiposExistentes = DataManager.getEquipos();
+            console.log('Equipos existentes al cargar:', equiposExistentes);
+        });
+
+        // Exponer DataManager globalmente
+        window.DataManager = DataManager;
+    </script>
+</body>
+</html>
